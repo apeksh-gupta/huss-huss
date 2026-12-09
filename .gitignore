@@ -3,3 +3,4 @@ dist
 .DS_Store
 public/without_huss.wav
 .vercel
+.env*
