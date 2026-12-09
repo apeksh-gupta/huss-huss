@@ -141,6 +141,12 @@ export async function createAudioEngine({ trackUrl, hussUrl }) {
     notes,
     hasTrack: !!trackEl,
 
+    /** Browser-reported output delay (ms) from scheduling a sound to hearing it, if known. */
+    latencyMs() {
+      const l = (ctx.baseLatency || 0) + (ctx.outputLatency || 0);
+      return l > 0 ? l * 1000 : null;
+    },
+
     /**
      * The app's own audio (music + hussess) as a MediaStream, for recording.
      * Created once and reused, so repeated recordings don't stack up nodes.

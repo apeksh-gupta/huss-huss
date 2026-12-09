@@ -73,7 +73,13 @@ async function boot() {
 
     const overlay = $('#overlay');
     const compositor = createCompositor(video);
-    const rec = setupRecording({ compositor, audio });
+    // Diagnostic switch: ?norecord runs the app without any recorder code, for A/B latency checks.
+    const recordingOff = new URLSearchParams(location.search).has('norecord');
+    const rec = recordingOff
+      ? (document.querySelector('#rec-btn')?.remove(), { isActive: () => false, isPreviewing: () => false })
+      : setupRecording({ compositor, audio });
+    const perf = { fps: 0, detectMs: 0, audioMs: null, rec: '' };
+    let lastFrameAt = 0;
     // Process every camera frame as soon as it arrives. requestVideoFrameCallback
     // fires once per new frame; fall back to requestAnimationFrame elsewhere.
     const hasRVFC = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
@@ -92,6 +98,10 @@ async function boot() {
       const now = performance.now();
       const frame = tracker.detect(video, now);
       if (frame) {
+        const detectMs = performance.now() - now;
+        perf.detectMs += 0.1 * (detectMs - perf.detectMs);
+        if (lastFrameAt) perf.fps += 0.1 * (1000 / (now - lastFrameAt) - perf.fps);
+        lastFrameAt = now;
         const state = detector.update(frame.landmarks, frame.world, now);
         // Sound first, everything else after.
         if (state.fired && !rec.isPreviewing()) {
@@ -103,7 +113,9 @@ async function boot() {
         }
         if (video.videoWidth !== overlay.width) ui.resize(video);
         ui.drawFrame(frame.landmarks, state);
-        ui.updateReadout(state, now);
+        perf.audioMs = audio.latencyMs();
+        perf.rec = recordingOff ? 'off (?norecord)' : rec.isActive() ? 'recording' : 'idle';
+        ui.updateReadout(state, now, perf);
         if (rec.isActive()) compositor.draw(controller.count, now);
       }
     }

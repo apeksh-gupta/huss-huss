@@ -72,6 +72,10 @@ export function createUI({ stage, canvas, popLayer, counterEl, modeEl, debugEl }
       <h3>Tuning <small>(D to hide)</small></h3>
       <div class="readout"><span>Left</span><b data-r="left">–</b></div>
       <div class="readout"><span>Right</span><b data-r="right">–</b></div>
+      <div class="readout"><span>Camera</span><b data-r="fps">–</b></div>
+      <div class="readout"><span>Tracking</span><b data-r="detect">–</b></div>
+      <div class="readout"><span>Audio delay</span><b data-r="audio">–</b></div>
+      <div class="readout"><span>Recorder</span><b data-r="rec">–</b></div>
       <p class="hint">elbow angle · speed (°/s)</p>
     `;
     for (const s of sliders) {
@@ -89,7 +93,8 @@ export function createUI({ stage, canvas, popLayer, counterEl, modeEl, debugEl }
   }
 
   let lastReadout = 0;
-  function updateReadout(state, nowMs) {
+  /** perf: { fps, detectMs, audioMs, rec } — diagnostics for latency tuning. */
+  function updateReadout(state, nowMs, perf) {
     if (!debug || nowMs - lastReadout < 100) return; // keep DOM work off the hot path
     lastReadout = nowMs;
     for (const side of ['left', 'right']) {
@@ -98,6 +103,12 @@ export function createUI({ stage, canvas, popLayer, counterEl, modeEl, debugEl }
       el.textContent = hand.theta === null
         ? 'not seen'
         : `${hand.theta.toFixed(0)}° · ${hand.velocity.toFixed(0)}${hand.armed ? ' · armed' : ''}`;
+    }
+    if (perf) {
+      debugEl.querySelector('[data-r="fps"]').textContent = `${perf.fps.toFixed(0)} fps`;
+      debugEl.querySelector('[data-r="detect"]').textContent = `${perf.detectMs.toFixed(1)} ms/frame`;
+      debugEl.querySelector('[data-r="audio"]').textContent = perf.audioMs == null ? 'n/a' : `${perf.audioMs.toFixed(0)} ms`;
+      debugEl.querySelector('[data-r="rec"]').textContent = perf.rec;
     }
   }
 
