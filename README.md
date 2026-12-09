@@ -1,5 +1,8 @@
 # Huss Huss
 
+**Play:** https://huss-huss-ochre.vercel.app  
+**Work laptop blocks vercel.app?** Use https://apeksh-gupta.github.io/huss-huss/
+
 Your webcam is on and a track plays. Pump your hands from straight down up to your chest: the track pauses and you hear a "huss" on every pump. Stop for a second and the track picks up where it left off.
 
 ## Run

@@ -36,7 +36,7 @@ async function boot() {
     setStatus('Loading body tracking…');
     const [tracker, audio] = await Promise.all([
       createPoseTracker(),
-      createAudioEngine({ trackUrl: '/audio/background.m4a', hussUrl: '/audio/huss_only.wav' }),
+      createAudioEngine({ trackUrl: `${import.meta.env.BASE_URL}audio/background.m4a`, hussUrl: `${import.meta.env.BASE_URL}audio/huss_only.wav` }),
     ]);
     await audio.start();
 
