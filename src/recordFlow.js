@@ -3,7 +3,7 @@
 
 /**
  * @param recorder  { start(), stop(): Promise<{blob, ext} | null> }
- * @param onState   (state, data) => void. States: 'idle', 'countdown' (data: 3|2|1),
+ * @param onState   (state, data) => void. States: 'idle' (data: {error} if recording failed to start), 'countdown' (data: 3|2|1),
  *                  'recording', 'stopping', 'preview' (data: {blob, ext})
  */
 export function createRecordFlow({ recorder, onState, countdownFrom = 3, stepMs = 1000 }) {
@@ -17,7 +17,12 @@ export function createRecordFlow({ recorder, onState, countdownFrom = 3, stepMs 
 
   function countdown(n) {
     if (n === 0) {
-      recorder.start();
+      try {
+        recorder.start();
+      } catch (error) {
+        set('idle', { error });
+        return;
+      }
       set('recording');
       return;
     }

@@ -66,7 +66,7 @@ describe('recorder', () => {
     const result = await rec.stop();
     expect(result.ext).toBe('webm');
     expect(result.blob.size).toBe(3);
-    expect(result.blob.type).toBe('video/webm;codecs=vp9,opus');
+    expect(result.blob.type).toBe('video/webm'); // bare type: share allowlists reject codec params
     expect(rec.recording).toBe(false);
   });
 
@@ -99,6 +99,47 @@ describe('recorder', () => {
     await rec.stop();
     vi.advanceTimersByTime(5000);
     expect(onAutoStop).not.toHaveBeenCalled();
+  });
+});
+
+describe('recorder failure paths', () => {
+  it('falls back to the next format when MediaRecorder rejects the first one', () => {
+    class PickyRecorder extends FakeMediaRecorder {
+      static isTypeSupported = () => true;
+      constructor(stream, opts) {
+        if (opts.mimeType.startsWith('video/mp4')) throw new Error('NotSupportedError');
+        super(stream, opts);
+      }
+    }
+    vi.stubGlobal('MediaRecorder', PickyRecorder);
+    const { canvas, audioStream } = setup();
+    createRecorder({ canvas, audioStream }).start();
+    expect(FakeMediaRecorder.last.opts.mimeType).toBe('video/webm;codecs=vp9,opus');
+  });
+
+  it('throws from start() when no format can be started, leaving nothing running', () => {
+    class BrokenRecorder extends FakeMediaRecorder {
+      static isTypeSupported = () => true;
+      start() { throw new Error('boom'); }
+    }
+    vi.stubGlobal('MediaRecorder', BrokenRecorder);
+    const { canvas, audioStream, videoTrack } = setup();
+    const rec = createRecorder({ canvas, audioStream });
+    expect(() => rec.start()).toThrow();
+    expect(rec.recording).toBe(false);
+    expect(videoTrack.stopped).toBe(true);
+  });
+
+  it('keeps the take when the browser stops the recording on its own', async () => {
+    const onAutoStop = vi.fn();
+    const { canvas, audioStream } = setup();
+    const rec = createRecorder({ canvas, audioStream, onAutoStop });
+    rec.start();
+    FakeMediaRecorder.last.stop(); // browser-initiated (encoder error, tab loss, …)
+    expect(onAutoStop).toHaveBeenCalledOnce();
+    const result = await rec.stop();
+    expect(result).not.toBeNull();
+    expect(result.blob.size).toBe(3);
   });
 });
 

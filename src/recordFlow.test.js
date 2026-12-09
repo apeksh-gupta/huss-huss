@@ -73,6 +73,16 @@ describe('record flow', () => {
     expect(recorder.start).toHaveBeenCalledTimes(2);
   });
 
+  it('goes back to idle with an error if the recorder fails to start', () => {
+    recorder.start.mockImplementation(() => { throw new Error('boom'); });
+    flow.toggle();
+    vi.advanceTimersByTime(3000);
+    const [state, data] = states.at(-1);
+    expect(state).toBe('idle');
+    expect(data.error).toBeInstanceOf(Error);
+    expect(flow.active).toBe(false);
+  });
+
   it('ignores toggle while showing the preview', async () => {
     flow.toggle();
     vi.advanceTimersByTime(3000);

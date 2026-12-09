@@ -57,6 +57,12 @@ export function setupRecording({ compositor, audio }) {
         showPreview(data);
       } else if (state === 'idle') {
         hidePreview();
+        if (data?.error) {
+          console.error(data.error);
+          const status = $('#status');
+          status.textContent = "Recording couldn't start in this browser. Try Chrome or Safari.";
+          status.classList.add('error');
+        }
       }
     },
   });

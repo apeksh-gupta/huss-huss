@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
-import { splitHits } from './audio.js';
+import { splitHits, createAudioEngine } from './audio.js';
 
 /** Minimal 16-bit PCM WAV reader → first channel as Float32Array. */
 function readWav(path) {
@@ -67,5 +67,69 @@ describe('splitHits', () => {
       expect(Math.sqrt(sum / n)).toBeGreaterThanOrEqual(0.01);
     }
     console.log(hits.map((h) => `${h.start.toFixed(2)}–${h.end.toFixed(2)}s`).join(', '));
+  });
+});
+
+describe('audio engine: preview suspend/resume', () => {
+  let audioEl;
+
+  class FakeAudio {
+    constructor() { this.paused = true; audioEl = this; }
+    play() { this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+  }
+  const param = () => ({ value: 1, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} });
+  class FakeCtx {
+    constructor() { this.currentTime = 0; this.sampleRate = 44100; this.destination = {}; }
+    createGain() { return { gain: param(), connect: (n) => n }; }
+    createBuffer(ch, n, sr) { return { getChannelData: () => new Float32Array(n), sampleRate: sr }; }
+    createMediaElementSource() { return { connect() {} }; }
+    resume() { return Promise.resolve(); }
+    suspend() { return Promise.resolve(); }
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('AudioContext', FakeCtx);
+    vi.stubGlobal('Audio', FakeAudio);
+    vi.stubGlobal('fetch', async (url, opts) => ({
+      ok: url.includes('track') && opts?.method === 'HEAD',
+      status: 404,
+      headers: { get: () => 'audio/mp4' },
+    }));
+  });
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+  const engine = () => createAudioEngine({ trackUrl: '/track.m4a', hussUrl: '/huss.wav' });
+
+  it('pauses the music element during the preview and resumes it afterwards', async () => {
+    const a = await engine();
+    await a.start();
+    a.suspend();
+    expect(audioEl.paused).toBe(true);
+    a.resume();
+    expect(audioEl.paused).toBe(false);
+  });
+
+  it('a resumeTrack() from the idle timer during the preview does not start the music', async () => {
+    const a = await engine();
+    await a.start();
+    a.pauseTrack(); // hussing
+    vi.advanceTimersByTime(200);
+    a.suspend(); // preview opens
+    a.resumeTrack(); // controller idle timer fires during preview
+    expect(audioEl.paused).toBe(true);
+    a.resume(); // retake: music comes back now
+    expect(audioEl.paused).toBe(false);
+  });
+
+  it('music that was paused for hussing stays paused after the preview', async () => {
+    const a = await engine();
+    await a.start();
+    a.pauseTrack();
+    vi.advanceTimersByTime(200);
+    a.suspend();
+    a.resume();
+    expect(audioEl.paused).toBe(true);
   });
 });

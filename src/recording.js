@@ -1,7 +1,7 @@
 // Pure helpers for the recorder: format choice, filename, timer text, and the
 // HUSS pop animation curve (so pops drawn into the clip match the on-screen ones).
 
-const MIME_CANDIDATES = [
+export const MIME_CANDIDATES = [
   ['video/mp4;codecs=avc1,mp4a.40.2', 'mp4'],
   ['video/mp4', 'mp4'],
   ['video/webm;codecs=vp9,opus', 'webm'],
@@ -9,12 +9,14 @@ const MIME_CANDIDATES = [
   ['video/webm', 'webm'],
 ];
 
+/** All recording formats the browser claims to support, best first. */
+export function supportedMimeTypes(isSupported) {
+  return MIME_CANDIDATES.filter(([mimeType]) => isSupported(mimeType)).map(([mimeType, ext]) => ({ mimeType, ext }));
+}
+
 /** First recording format the browser supports, MP4 preferred. */
 export function pickMimeType(isSupported) {
-  for (const [mimeType, ext] of MIME_CANDIDATES) {
-    if (isSupported(mimeType)) return { mimeType, ext };
-  }
-  return null;
+  return supportedMimeTypes(isSupported)[0] ?? null;
 }
 
 const pad = (n) => String(n).padStart(2, '0');

@@ -132,6 +132,8 @@ export async function createAudioEngine({ trackUrl, hussUrl }) {
   }
 
   let pauseTimer = null;
+  let wantMusic = false; // what the huss controller wants: music on, or paused for hussing
+  let suspended = false; // live audio silenced while a recorded clip is previewed
 
   let recordDest = null;
 
@@ -152,16 +154,31 @@ export async function createAudioEngine({ trackUrl, hussUrl }) {
       return recordDest.stream;
     },
 
-    /** Silence all live audio (e.g. while a recorded clip is previewed). */
+    /**
+     * Silence all live audio while a recorded clip is previewed. The music
+     * element is paused too (suspending the context alone leaves it running).
+     */
     suspend() {
+      suspended = true;
+      clearTimeout(pauseTimer);
+      trackEl?.pause();
       return ctx.suspend();
     },
+    /** End the preview: music comes back only if the controller wants it on. */
     resume() {
-      return ctx.resume();
+      suspended = false;
+      const p = ctx.resume();
+      if (trackEl && wantMusic) {
+        trackGain.gain.cancelScheduledValues(ctx.currentTime);
+        trackGain.gain.setValueAtTime(1, ctx.currentTime);
+        trackEl.play();
+      }
+      return p;
     },
 
     async start() {
       await ctx.resume();
+      wantMusic = true;
       if (trackEl) await trackEl.play();
     },
 
@@ -189,7 +206,8 @@ export async function createAudioEngine({ trackUrl, hussUrl }) {
     },
 
     pauseTrack() {
-      if (!trackEl) return;
+      wantMusic = false;
+      if (!trackEl || suspended) return;
       const g = trackGain.gain;
       g.cancelScheduledValues(ctx.currentTime);
       g.setValueAtTime(g.value, ctx.currentTime);
@@ -199,7 +217,8 @@ export async function createAudioEngine({ trackUrl, hussUrl }) {
     },
 
     resumeTrack() {
-      if (!trackEl) return;
+      wantMusic = true;
+      if (!trackEl || suspended) return; // resume() will start it after the preview
       clearTimeout(pauseTimer);
       const g = trackGain.gain;
       g.cancelScheduledValues(ctx.currentTime);
