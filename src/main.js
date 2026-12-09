@@ -5,6 +5,7 @@ import { createAudioEngine } from './audio.js';
 import { createHussController } from './controller.js';
 import { createUI } from './ui.js';
 import { createCompositor, randomPopSpec } from './compositor.js';
+import { setupRecording } from './recordUI.js';
 
 const $ = (sel) => document.querySelector(sel);
 const video = $('#video');
@@ -72,6 +73,7 @@ async function boot() {
 
     const overlay = $('#overlay');
     const compositor = createCompositor(video);
+    const rec = setupRecording({ compositor, audio });
     // Process every camera frame as soon as it arrives. requestVideoFrameCallback
     // fires once per new frame; fall back to requestAnimationFrame elsewhere.
     const hasRVFC = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
@@ -92,7 +94,7 @@ async function boot() {
       if (frame) {
         const state = detector.update(frame.landmarks, frame.world, now);
         // Sound first, everything else after.
-        if (state.fired) {
+        if (state.fired && !rec.isPreviewing()) {
           controller.huss();
           const spec = randomPopSpec();
           ui.pop(spec);
@@ -102,6 +104,7 @@ async function boot() {
         if (video.videoWidth !== overlay.width) ui.resize(video);
         ui.drawFrame(frame.landmarks, state);
         ui.updateReadout(state, now);
+        if (rec.isActive()) compositor.draw(controller.count, now);
       }
     }
     next();

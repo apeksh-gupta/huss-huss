@@ -19,6 +19,12 @@ Put your files here (mp3 or wav):
 
 Without the huss clip, a synthesized placeholder breath plays instead.
 
+## Recording
+
+Press the red **Record** button. After a 3‑2‑1 countdown it records your mirrored video, the HUSS pops, the counter and a small watermark, together with the music and hussess (not your microphone). Press ■ to stop; it stops on its own at 60 s.
+
+The preview then lets you **Save** the clip (MP4 in Chrome and Safari, WebM in Firefox), **Share** it (phones: Save Video, TikTok, …) or **Retake**. Clips are made in the browser and never uploaded.
+
 ## Tuning
 
 Press **D** (or ⚙) to show live elbow angle/speed and sliders:

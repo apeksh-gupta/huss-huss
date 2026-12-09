@@ -20,6 +20,19 @@
           <div id="mode" data-mode="music">♪ music</div>
         </div>
 
+        <div id="countdown" hidden></div>
+        <div id="rec-status" hidden><span class="dot"></span><span id="rec-time">0:00</span></div>
+        <button id="rec-btn" aria-label="Record" title="Record"><span></span></button>
+
+        <section id="preview" hidden>
+          <video id="preview-video" playsinline loop controls></video>
+          <div class="preview-actions">
+            <button id="save-btn" class="primary">Save</button>
+            <button id="share-btn" hidden>Share</button>
+            <button id="retake-btn">Retake</button>
+          </div>
+        </section>
+
         <section id="intro">
           <h1>HUSS<br />HUSS<br />HUSS</h1>
           <p>Stand back so the camera sees you from the waist up.<br />Curl your fists up toward your chest, fast. Every pump is a huss.</p>

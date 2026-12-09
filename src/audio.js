@@ -152,6 +152,14 @@ export async function createAudioEngine({ trackUrl, hussUrl }) {
       return recordDest.stream;
     },
 
+    /** Silence all live audio (e.g. while a recorded clip is previewed). */
+    suspend() {
+      return ctx.suspend();
+    },
+    resume() {
+      return ctx.resume();
+    },
+
     async start() {
       await ctx.resume();
       if (trackEl) await trackEl.play();
