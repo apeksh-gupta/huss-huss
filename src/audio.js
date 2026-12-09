@@ -133,9 +133,24 @@ export async function createAudioEngine({ trackUrl, hussUrl }) {
 
   let pauseTimer = null;
 
+  let recordDest = null;
+
   return {
     notes,
     hasTrack: !!trackEl,
+
+    /**
+     * The app's own audio (music + hussess) as a MediaStream, for recording.
+     * Created once and reused, so repeated recordings don't stack up nodes.
+     */
+    getRecordStream() {
+      if (!recordDest) {
+        recordDest = ctx.createMediaStreamDestination();
+        trackGain.connect(recordDest);
+        hussGain.connect(recordDest);
+      }
+      return recordDest.stream;
+    },
 
     async start() {
       await ctx.resume();
