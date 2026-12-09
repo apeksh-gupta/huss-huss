@@ -42,13 +42,14 @@ export function createUI({ stage, canvas, popLayer, counterEl, modeEl, debugEl }
 
   }
 
-  function pop() {
+  /** spec: { x, y } as 0–1 fractions of the stage, r in degrees. */
+  function pop({ x, y, r }) {
     const el = document.createElement('div');
     el.className = 'huss-pop';
     el.textContent = 'HUSS';
-    el.style.setProperty('--x', `${35 + Math.random() * 30}%`);
-    el.style.setProperty('--y', `${30 + Math.random() * 30}%`);
-    el.style.setProperty('--r', `${-12 + Math.random() * 24}deg`);
+    el.style.setProperty('--x', `${x * 100}%`);
+    el.style.setProperty('--y', `${y * 100}%`);
+    el.style.setProperty('--r', `${r}deg`);
     popLayer.appendChild(el);
     el.addEventListener('animationend', () => el.remove());
   }

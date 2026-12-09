@@ -4,6 +4,7 @@ import { createMotionDetector } from './motion.js';
 import { createAudioEngine } from './audio.js';
 import { createHussController } from './controller.js';
 import { createUI } from './ui.js';
+import { createCompositor, randomPopSpec } from './compositor.js';
 
 const $ = (sel) => document.querySelector(sel);
 const video = $('#video');
@@ -70,6 +71,7 @@ async function boot() {
     setStatus(audio.notes.join(' '));
 
     const overlay = $('#overlay');
+    const compositor = createCompositor(video);
     // Process every camera frame as soon as it arrives. requestVideoFrameCallback
     // fires once per new frame; fall back to requestAnimationFrame elsewhere.
     const hasRVFC = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
@@ -92,7 +94,9 @@ async function boot() {
         // Sound first, everything else after.
         if (state.fired) {
           controller.huss();
-          ui.pop();
+          const spec = randomPopSpec();
+          ui.pop(spec);
+          compositor.addPop(spec, now);
           ui.setCount(controller.count);
         }
         if (video.videoWidth !== overlay.width) ui.resize(video);
